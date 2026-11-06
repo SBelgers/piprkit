@@ -2,7 +2,7 @@ API Reference
 =============
 
 
-This API reference outlines all public classes, functions, and methods of piprkit.
+This API reference outlines all public classes, functions, and methods of PIPRkit.
 
 .. currentmodule:: piprkit
 
@@ -10,7 +10,7 @@ Data
 ----
 
 
-Methods and classes containing the data and light stimuli, the main objects to be used in piprkit.
+Methods and classes containing the data and light stimuli, the main objects to be used in PIPRkit.
 
 .. autosummary::
    :toctree: _autosummary

@@ -1,4 +1,4 @@
-# piprkit
+# PIPRkit
 
 [![PyPI](https://img.shields.io/pypi/v/piprkit.svg)](https://pypi.org/project/piprkit/)
 [![Tests](https://github.com/SBelgers/piprkit/actions/workflows/tests.yml/badge.svg)](https://github.com/SBelgers/piprkit/actions/workflows/tests.yml)
@@ -7,7 +7,7 @@ A Python package for processing pupil data, with a focus on the post-illuminatio
 
 ## Overview
 
-piprkit is made to process pupil data after collecting it with a pupillometer. It allows
+PIPRkit is made to process pupil data after collecting it with a pupillometer. It allows
 processing series of measurements and individual measurements. Using very simple commands, it
 offers features such as filtering, blink deletion, data smoothing, baseline correction, and
 more. Common metrics such as the 6s-PIPR or AUC are easily extracted. Models of the pupil

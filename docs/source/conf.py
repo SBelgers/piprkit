@@ -17,7 +17,7 @@ from piprkit._version import __version__
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-project = 'piprkit'
+project = 'PIPRkit'
 copyright = '2025–2026, S. Belgers'
 author = 'S. Belgers'
 release = __version__
