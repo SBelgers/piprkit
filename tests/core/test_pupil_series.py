@@ -131,6 +131,15 @@ def test_split_measurements_are_independent():
     np.testing.assert_allclose(second.get_size(), [6, 7, 8, 9])
 
 
+def test_split_keeps_one_sample_past_each_end():
+    # Samples every 0.3 s; the window [2 - 1, 3 + 1] = [1, 4] falls between samples at both ends
+    time_data = np.round(np.arange(0, 6, 0.3), 10)
+    ps = PupilSeries(time_data, np.ones_like(time_data), [(2.0, 3.0)])
+    (pm,) = ps.split(1, 1)
+    # 0.9 s is the last sample before 1 s and 4.2 s the first after 4 s; time 0 is at light offset (3 s)
+    np.testing.assert_allclose(pm.get_time()[[0, -1]], [0.9 - 3, 4.2 - 3])
+
+
 @pytest.mark.parametrize(
     "pre_stimulus, post_stimulus, message",
     [(-1, 1, "pre_stimulus_duration"), (1, -1, "post_stimulus_duration")],

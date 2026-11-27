@@ -28,6 +28,7 @@ def phase_model(name):
         ("baseline_duration", PupilMetrics.auc, "baseline_duration"),
         ("baseline_duration", PupilMetrics.auc_early, "baseline_duration"),
         ("baseline_duration", PupilMetrics.auc_late, "baseline_duration"),
+        ("baseline_duration", PupilMetrics.transient_plr, "baseline_duration"),
         ("baseline_duration", PupilFilters.apply_baseline_correction, "duration"),
         ("min_samples", Phase, "min_samples"),
         ("min_samples", find_constriction_start_and_end, "min_samples"),

@@ -251,12 +251,19 @@ class PupilMetrics:
             (value, value),
         )
 
-    def transient_plr(self, start: float = 0.18, end: float = 0.5, peak_constriction_window: float = 1.0) -> MetricResult:
-        """Transient PLR: the smallest pupil size shortly after light onset.
+    def transient_plr(
+        self,
+        start: float = 0.18,
+        end: float = 0.5,
+        peak_constriction_window: float = 1.0,
+        baseline_duration: float = 10,
+    ) -> MetricResult:
+        """Transient PLR: Peak change in pupil size after light onset.
 
         Adhikari, Zele & Feigl (2015), Table 2: "Peak change from 180 to 500 ms after light onset". The
-        value is the smallest size in [onset + start, onset + end], on the data as they are: on
-        percent-corrected data it is the percent change from baseline (negative for a constriction).
+        value is ``baseline(baseline_duration)`` minus the smallest size in [onset + start, onset + end],
+        in the units of the data; on percent-corrected data it is the maximal percent change from the
+        baseline pupil size (Kardon et al., 2011). It is positive for a constriction.
 
         The default window is based on the 180-500 ms window of Adhikari et al. (2015, Table 2). This is an error-prone estimate.
 
@@ -268,19 +275,22 @@ class PupilMetrics:
             peak_constriction_window (float, optional): End of the search for a smaller size after the
                 window, in seconds after light offset; the same end as the search of
                 ``peak_constriction``. Defaults to 1.0 (Adhikari et al., 2015; Amiot et al., 2024).
+            baseline_duration (float, optional): Length of the baseline window before light onset, in
+                seconds. Defaults to 10 (Adhikari et al., 2015).
 
         Raises:
             ValueError: If the light stimulus is not set.
 
         Returns:
-            MetricResult: The smallest pupil size in the window. NaN, with a warning, if the window has
-            no valid samples. Warns when the pupil is smaller after the window than in it, or else when
-            the minimum is the first or the last valid sample of the window, since the peak may then lie
-            outside it.
+            MetricResult: The baseline minus the smallest pupil size in the window. NaN, with a warning,
+            if the window has no valid samples. Warns when the pupil is smaller after the window than in
+            it, or else when the minimum is the first or the last valid sample of the window, since the
+            peak may then lie outside it.
 
         References:
             - Adhikari, P., Zele, A. J., & Feigl, B. (2015). The post-illumination pupil response (PIPR). Investigative Ophthalmology and Visual Science, 56(6), 3838–3849. https://doi.org/10.1167/iovs.14-16233
             - Amiot, V., Tomasoni, M., Minier, A., Gisselbaek, S., Kawasaki, A., & Kostic, C. (2024). PupilMetrics: A support system for preprocessing of pupillometric data and extraction of outcome measures. Scientific Reports, 14(1), 28775. https://doi.org/10.1038/s41598-024-79920-z
+            - Kardon, R., Anderson, S. C., Damarjian, T. G., Grace, E. M., Stone, E., & Kawasaki, A. (2011). Chromatic pupillometry in patients with retinitis pigmentosa. Ophthalmology, 118(2), 376–381. https://doi.org/10.1016/j.ophtha.2010.06.033
         """
         onset, offset = self._stimulus_timing("transient_plr")
         name = f"TransientPLR_{start:g}-{end:g}"
@@ -310,7 +320,7 @@ class PupilMetrics:
                 "so the peak may lie outside it."
             )
         return MetricResult(
-            float(size[minimum]),
+            float(self.baseline(baseline_duration)) - float(size[minimum]),
             self._m.get_baseline_correction(),
             name,
             (time_data[minimum],),

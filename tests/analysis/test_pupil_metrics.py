@@ -400,18 +400,18 @@ def test_plr_latency_warns_when_implausibly_short():
 
 
 def test_transient_plr(simulation, plot_metrics):
-    # The simulated constriction reaches 0.55 at -0.75 s, inside [-1 + 0.18, -1 + 0.5]
+    # The simulated constriction reaches 0.55 at -0.75 s, inside [-1 + 0.18, -1 + 0.5], 0.45 below the baseline of 1
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         result = simulation.metrics.transient_plr()
-    assert result == pytest.approx(0.55)
+    assert result == pytest.approx(0.45)
     np.testing.assert_allclose(result.get_time(), [-0.75])
     plot_metrics(simulation, [result], name="transient_plr")
 
 
 def transient_pupil(size_after_onset):
-    # 7 mm before onset; light from 0 to 1 s; samples every 0.02 s
-    time_data = np.round(np.arange(-1, 1.001, 0.02), 10)
+    # 7 mm for 10 s before onset; light from 0 to 1 s; samples every 0.02 s
+    time_data = np.round(np.arange(-10, 1.001, 0.02), 10)
     size = np.where(time_data < 0, 7.0, size_after_onset(time_data))
     pupil = piprkit.PupilMeasurement(time_data, size)
     pupil.set_light_stimulus(0, 1)
@@ -421,9 +421,9 @@ def transient_pupil(size_after_onset):
 def test_transient_plr_ignores_minimum_outside_window():
     # A dip to 4 mm at 0.3 s, and a deeper one to 2 mm at 0.8 s, outside [0.18, 0.5]; uncorrected data
     pupil = transient_pupil(lambda t: np.minimum(4 + 10 * np.abs(t - 0.3), 2 + 10 * np.abs(t - 0.8)))
-    # The deeper dip warns, but the value stays the minimum inside the window
+    # The deeper dip warns, but the value stays the change to the minimum inside the window: 7 - 4
     with pytest.warns(UserWarning, match="smaller after the transient_plr window"):
-        assert pupil.metrics.transient_plr() == pytest.approx(4)
+        assert pupil.metrics.transient_plr() == pytest.approx(3)
 
 
 @pytest.mark.parametrize("edge, size_after_onset", [(0.18, lambda t: 4 + t), (0.5, lambda t: 4.5 + 5 * np.abs(t - 0.5))])
@@ -440,18 +440,26 @@ def test_transient_plr_warns_when_smaller_after_window():
     pupil = transient_pupil(lambda t: 3 + 5 * np.abs(t - 0.8))
     with pytest.warns(UserWarning, match="smaller after the transient_plr window"):
         result = pupil.metrics.transient_plr()
-    # 3 + 5 * 0.3 at the end of the window
-    assert result == pytest.approx(4.5)
+    # 3 + 5 * 0.3 = 4.5 at the end of the window: 7 - 4.5
+    assert result == pytest.approx(2.5)
     # A window up to 1 s holds the bottom of the dip, so it does not warn
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        assert pupil.metrics.transient_plr(end=1) == pytest.approx(3)
+        assert pupil.metrics.transient_plr(end=1) == pytest.approx(4)
 
 
 def test_transient_plr_without_valid_samples_is_nan():
     pupil = transient_pupil(lambda t: np.where(t <= 0.5, np.nan, 5.0))
     with pytest.warns(UserWarning, match="No valid samples"):
         assert np.isnan(pupil.metrics.transient_plr())
+
+
+@pytest.mark.parametrize("method, expected", [("ratio", 3 / 7), ("subtractive", 3), ("percent", 100 * 3 / 7)])
+def test_transient_plr_in_units_of_the_data(method, expected):
+    # A dip from 7 to 4 mm at 0.3 s; on percent-corrected data the value is the percent change from baseline
+    pupil = transient_pupil(lambda t: 4 + 10 * np.abs(t - 0.3))
+    pupil.filters.apply_baseline_correction(method=method)
+    assert pupil.metrics.transient_plr() == pytest.approx(expected)
 
 
 def auc_ramp(scale=1.0):

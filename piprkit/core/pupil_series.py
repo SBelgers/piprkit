@@ -137,6 +137,9 @@ class PupilSeries(PupilBase):
     ) -> list[PupilMeasurement]:
         """Split the pupil series into individual measurements around each stimulus.
 
+        Each measurement also keeps the last sample before its window and the first sample after it,
+        so its samples cover the whole window.
+
         Args:
             pre_stimulus_duration (float): Time in seconds before each light onset to include; this
                 becomes the pre-stimulus section of each measurement.
@@ -167,6 +170,13 @@ class PupilSeries(PupilBase):
         for light_start, light_end in light_stimulus_list:
             start = light_start - pre_stimulus_duration
             end = light_end + post_stimulus_duration
+            # The last sample at or before start and the first at or after end, so the samples cover the window
+            before = np.flatnonzero(time <= start)
+            after = np.flatnonzero(time >= end)
+            if before.size:
+                start = time[before[-1]]
+            if after.size:
+                end = time[after[0]]
 
             series.append(PupilMeasurement(time.copy(), size.copy()))
             series[-1].trim_time(start, end, drop=True)

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 import piprkit
-from tests.pipeline import metric_results, preprocess_measurements, preprocess_series
+from tests.pipeline import BASELINE_DURATION, metric_results, preprocess_measurements, preprocess_series
 
 REAL_SIZE_RANGE = (1.5, 9)
 REAL_IDS = [f"real-{i}" for i in range(6)]
@@ -104,14 +104,14 @@ def test_real_series_transient_plr(real_measurements, index, plot_metrics):
     pm = real_measurements[index]
     onset, offset = pm.get_light_stimulus().get_timing()
     with pytest.warns(UserWarning, match="smaller after the transient_plr window"):
-        default = pm.metrics.transient_plr()
+        default = pm.metrics.transient_plr(baseline_duration=BASELINE_DURATION)
     # A window up to the end of the peak search finds the peak of peak_constriction. Only the measurements that keep
     # constricting may warn that this peak is the last sample of the window
     with warnings.catch_warnings():
         if index not in STILL_CONSTRICTING:
             warnings.simplefilter("error")
         peak = pm.metrics.peak_constriction()
-        assert pm.metrics.transient_plr(end=offset - onset + 1.0) == pytest.approx(peak)
+        assert pm.metrics.transient_plr(end=offset - onset + 1.0, baseline_duration=BASELINE_DURATION) == pytest.approx(1 - peak)
     plot_metrics(pm, [default, peak], name="transient_plr")
 
 
