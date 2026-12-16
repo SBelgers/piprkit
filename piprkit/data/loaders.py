@@ -12,7 +12,7 @@ from ..core.pupil_series import PupilSeries
 
 
 def load_simulated_pupil(blue_or_red: str = "blue") -> PupilMeasurement:
-    """Load one of the two simulated pupil traces that come with piprkit.
+    """Load one of the two simulated pupil traces that come with PIPRkit.
 
     Each trace runs from -6 to 10 s with a sample every 1 ms, and has a light stimulus from -1 to
     0 s, so time 0 is light offset. The pupil size starts at about 8. ``"blue"`` and ``"red"``
@@ -47,7 +47,7 @@ def load_simulated_pupil(blue_or_red: str = "blue") -> PupilMeasurement:
 
 
 def load_real_series() -> PupilSeries:
-    """Load an example of a real pupil recording that comes with piprkit.
+    """Load an example of a real pupil recording that comes with PIPRkit.
 
     The recording is 360 s of the left pupil, sampled about every 5 ms (200 Hz), with six light
     stimuli of about 1.17 s each, about 60 s apart. The pupil size data were smoothed with a 0.2 s
