@@ -1,4 +1,14 @@
 Changelog
 =========
 
-Will be updated later.
+0.2.0
+-----
+
+- ``transient_plr`` returns the baseline minus the smallest pupil size, instead of the smallest pupil size.
+- ``PhaseModel``: the maintained constriction starts at the constriction end.
+- ``PupilSeries.split`` keeps up to one extra sample on each side of the window.
+
+0.1.0
+-----
+
+First official release.

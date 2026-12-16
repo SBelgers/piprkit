@@ -38,7 +38,7 @@ PupilMetrics' input is resampled to 67 Hz, the sampling rate of the NeuroLight p
 
 Install PIPRkit and PyPlr:
 
-    pip install piprkit==0.1.0 pyplr==1.0.3
+    pip install piprkit==0.2.0 pyplr==1.0.3
 
 PupilMetrics' drop detection needs numpy 1.23 or older. Install its packages in a second environment with Python 3.10:
 
