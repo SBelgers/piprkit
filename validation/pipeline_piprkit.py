@@ -52,8 +52,11 @@ def main():
         for trial, epoch in enumerate(series.split(PRE_STIMULUS, POST_STIMULUS)):
             onset, offset = stimuli[trial]
             corrected = epoch.filters.baseline_correction_percent(BASELINE, inplace=False)
-            # The samples split() keeps for this epoch
-            kept = (time >= onset - PRE_STIMULUS) & (time <= offset + POST_STIMULUS) & np.isfinite(processed[eye])
+            # The samples split() keeps for this epoch: the window and up to one extra sample on each side
+            first = max(np.searchsorted(time, onset - PRE_STIMULUS, side="right") - 1, 0)
+            last = min(np.searchsorted(time, offset + POST_STIMULUS, side="left"), time.size - 1)
+            kept = np.zeros(time.size, dtype=bool)
+            kept[first:last + 1] = True
             values[kept] = corrected.get_size()
             for metric, value, unit in metrics(epoch, corrected):
                 rows.append({"eye": eye, "trial": trial + 1, "metric": metric, "value": value, "unit": unit})
