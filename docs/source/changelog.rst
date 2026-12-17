@@ -4,8 +4,6 @@ Changelog
 0.2.1
 -----
 
-<<<<<<< Updated upstream
-=======
 - ``save_csv`` and ``load_csv`` keep the baseline correction in the sidecar.
 - ``RedilationPhase`` is now ``S·e^(−k·x) + P``, so the rate constant k is positive. This changes the sign of
   ``redilation_v()``, ``redilation_k`` in ``simulate_pupil_measurement`` and ``get_simulation_args``, and of
@@ -13,7 +11,6 @@ Changelog
   are positive too, so ``redilation_k_min`` is now the value closest to 0. Code written for 0.2.0 needs these signs
   flipped; 0.2.0 keeps the old convention.
 
->>>>>>> Stashed changes
 0.2.0
 -----
 
