@@ -9,6 +9,7 @@ import numpy as np
 
 from ..core.pupil_measurement import PupilMeasurement
 from ..core.pupil_series import PupilSeries
+from ..utils.baseline import BaselineCorrection
 
 
 def load_simulated_pupil(blue_or_red: str = "blue") -> PupilMeasurement:
@@ -94,7 +95,8 @@ def load_csv(
 
         {
           "light_stimuli": [{"onset": 8.06, "duration": 1.17}],
-          "blinks": [{"onset": 12.3, "duration": 0.15}]
+          "blinks": [{"onset": 12.3, "duration": 0.15}],
+          "baseline_correction": {"method": "ratio", "baseline": 6.4, "duration": 5.0}
         }
 
     With more than one light stimulus the result is a :class:`PupilSeries`. Otherwise it is a
@@ -133,9 +135,10 @@ def load_csv(
     )
     time_data = _csv_column(data, time_col)
     size = _csv_column(data, size_col)
+    correction = None
     if sidecar:
         # Arguments passed explicitly win over the sidecar
-        sidecar_stimuli, sidecar_blinks = _read_sidecar(Path(path).with_suffix(".json"))
+        sidecar_stimuli, sidecar_blinks, correction = _read_sidecar(Path(path).with_suffix(".json"))
         if stimuli is None:
             stimuli = sidecar_stimuli
         if blinks is None:
@@ -149,6 +152,8 @@ def load_csv(
             measurement.set_light_stimulus(*stimuli[0])
     if blinks:
         measurement.set_blinks(list(blinks))
+    if correction is not None:
+        measurement._set_baseline_correction(correction)
     return measurement
 
 
@@ -161,7 +166,8 @@ def save_csv(
 
     The CSV file has two columns, time and size. The sidecar is written next to it with the
     same name and a .json suffix. It holds the light stimuli and blinks as lists of
-    {"onset", "duration"} entries. Existing files are overwritten.
+    {"onset", "duration"} entries, and the baseline correction if one was applied. Existing files
+    are overwritten.
 
     Args:
         measurement (PupilMeasurement | PupilSeries): The measurement or series to save.
@@ -181,6 +187,13 @@ def save_csv(
         "light_stimuli": _onset_durations(_light_stimulus_times(measurement)),
         "blinks": _onset_durations(measurement.get_blinks()),
     }
+    correction = measurement.get_baseline_correction()
+    if correction is not None:
+        metadata["baseline_correction"] = {
+            "method": correction.get_method(),
+            "baseline": correction.get_baseline(),
+            "duration": correction.get_duration(),
+        }
     with open(path.with_suffix(".json"), "w", encoding="utf-8") as file:
         json.dump(metadata, file, indent=2)
 
@@ -198,15 +211,22 @@ def _csv_column(data: np.ndarray, column: str | int) -> np.ndarray:
 
 def _read_sidecar(
     path: Path,
-) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+) -> tuple[list[tuple[float, float]], list[tuple[float, float]], BaselineCorrection | None]:
     if not path.exists():
-        return [], []
+        return [], [], None
     with open(path, encoding="utf-8") as file:
         metadata = json.load(file)
     return (
         _intervals(metadata.get("light_stimuli", [])),
         _intervals(metadata.get("blinks", [])),
+        _correction(metadata.get("baseline_correction")),
     )
+
+
+def _correction(entry: dict | None) -> BaselineCorrection | None:
+    if entry is None:
+        return None
+    return BaselineCorrection(entry["method"], entry["baseline"], entry["duration"])
 
 
 def _intervals(entries: list[dict]) -> list[tuple[float, float]]:

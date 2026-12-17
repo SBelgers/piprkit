@@ -4,6 +4,8 @@ Changelog
 0.2.1
 -----
 
+- ``save_csv`` and ``load_csv`` keep the baseline correction in the sidecar.
+
 0.2.0
 -----
 
