@@ -4,7 +4,6 @@ Changelog
 0.2.1
 -----
 
-- ``save_csv`` and ``load_csv`` keep the baseline correction in the sidecar.
 - ``RedilationPhase`` is now ``S·e^(−k·x) + P``, so the rate constant k is positive. This changes the sign of
   ``redilation_v()``, ``redilation_k`` in ``simulate_pupil_measurement`` and ``get_simulation_args``, and of
   ``redilation_k_estimate`` and ``redilation_k_bounds`` in ``PhaseModel``. ``redilation_k_min`` and ``redilation_k_max``
