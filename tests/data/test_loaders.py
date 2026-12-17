@@ -232,6 +232,35 @@ def test_save_csv_round_trip_series(tmp_path):
     np.testing.assert_allclose(loaded.get_light_stimuli_series().get_timings(), ps.get_light_stimuli_series().get_timings())
 
 
+def test_save_csv_round_trip_baseline_correction(tmp_path):
+    pm = simulate_pupil_measurement(noise_std=0.1, rng=0)
+    pm.filters.apply_baseline_correction(duration=5.0, method="ratio")
+    save_csv(pm, tmp_path / "pupil.csv")
+    loaded = load_csv(tmp_path / "pupil.csv")
+    assert loaded.get_baseline_correction() == pm.get_baseline_correction()
+    assert loaded.metrics.pipr_6s().get_name().endswith("^R")
+
+
+def test_save_csv_without_correction_loads_none(tmp_path):
+    pm = simulate_pupil_measurement(noise_std=0.1, rng=0)
+    save_csv(pm, tmp_path / "pupil.csv")
+    assert load_csv(tmp_path / "pupil.csv").get_baseline_correction() is None
+
+
+def test_load_csv_sidecar_disabled_ignores_correction(tmp_path):
+    pm = simulate_pupil_measurement(noise_std=0.1, rng=0)
+    pm.filters.apply_baseline_correction(duration=5.0, method="subtractive")
+    save_csv(pm, tmp_path / "pupil.csv")
+    assert load_csv(tmp_path / "pupil.csv", sidecar=False).get_baseline_correction() is None
+
+
+def test_save_csv_replaces_stale_correction(tmp_path):
+    path = _write_csv(tmp_path / "pupil.csv")
+    _write_sidecar(path, baseline_correction={"method": "ratio", "baseline": 5.0, "duration": 2.0})
+    save_csv(PupilMeasurement(np.arange(4.0), np.full(4, 5.0)), path)
+    assert load_csv(path).get_baseline_correction() is None
+
+
 def test_save_csv_replaces_stale_sidecar(tmp_path):
     # Saving without stimuli must not keep the stimuli of an earlier sidecar
     path = _write_csv(tmp_path / "pupil.csv")

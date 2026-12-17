@@ -9,6 +9,7 @@ Changelog
   ``redilation_k_estimate`` and ``redilation_k_bounds`` in ``PhaseModel``. ``redilation_k_min`` and ``redilation_k_max``
   are positive too, so ``redilation_k_min`` is now the value closest to 0. Code written for 0.2.0 needs these signs
   flipped; 0.2.0 keeps the old convention.
+- ``save_csv`` and ``load_csv`` keep the baseline correction in the sidecar.
 
 0.2.0
 -----
