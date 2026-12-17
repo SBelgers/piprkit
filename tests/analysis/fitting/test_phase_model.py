@@ -14,7 +14,7 @@ SIMULATED = {
     "baseline": {"c": 1.0},
     "constriction": {"m": -2.940686, "c": 0.9970343},
     "maintained_constriction": {"m": 0.025, "c": 0.55},
-    "redilation": {"S": -0.43125, "k": -0.4, "P": 1.0},
+    "redilation": {"S": -0.43125, "k": 0.4, "P": 1.0},
 }
 
 
@@ -95,7 +95,7 @@ def test_constriction_latency_without_correction_uses_baseline(measurement):
 
 def test_redilation_delay(measurement, plot_phase_model):
     model = piprkit.PhaseModel(measurement, redilation_delay=1)
-    # The redilation starts at light offset + delay, so k and P are unchanged and S is the simulated S at light offset times exp(k * delay)
+    # The redilation starts at light offset + delay, so k and P are unchanged and S is the simulated S at light offset times exp(-k * delay)
     expected = dict(SIMULATED["redilation"], S=-0.43125 * np.exp(-0.4 * 1))
     params = model.get_all_params()["redilation"]
     assert params == pytest.approx(expected, rel=1e-6)
@@ -206,7 +206,7 @@ def test_constriction_ends_at_a_peak_near_the_search_end(plot_phase_model):
 
 
 def test_get_param(model):
-    assert model.get_param("redilation", "k") == pytest.approx(-0.4)
+    assert model.get_param("redilation", "k") == pytest.approx(0.4)
 
 
 def test_get_param_unknown_phase(model):
@@ -245,20 +245,20 @@ def test_options(model):
         "min_samples": 3,
         "breakpoint_resolution": 0.01,
         "breakpoint_min_duration": 0.1,
-        "redilation_k_min": -10.0,
-        "redilation_k_max": -0.01,
+        "redilation_k_min": 0.01,
+        "redilation_k_max": 10.0,
         "redilation_k_count": 40,
-        "redilation_k_estimate": -0.4,
-        "redilation_k_bounds": (-np.inf, 0.0),
+        "redilation_k_estimate": 0.4,
+        "redilation_k_bounds": (0.0, np.inf),
     }
 
 
 def test_options_are_passed_to_the_phases(measurement):
-    model = piprkit.PhaseModel(measurement, min_samples=4, redilation_k_bounds=(-1.0, 0.0))
+    model = piprkit.PhaseModel(measurement, min_samples=4, redilation_k_bounds=(0.0, 1.0))
     phases = model.get_options()["phase_options"]
     for phase in ("constriction", "maintained_constriction", "redilation"):
         assert phases[phase]["min_samples"] == 4, phase
-    assert phases["redilation"]["bounds"] == ((-np.inf, -1.0, -np.inf), (np.inf, 0.0, np.inf))
+    assert phases["redilation"]["bounds"] == ((-np.inf, 0.0, -np.inf), (np.inf, 1.0, np.inf))
 
 
 def test_get_phases_returns_a_new_dict(model):
@@ -377,7 +377,7 @@ def trace(time_data, size, onset, offset):
 
 
 def test_plateau_after_light_offset(plot_phase_model):
-    # Light from 0 to 1 s; the size falls until 1.5 s, stays at 0.5 until 6 s, then redilates with k = -0.3
+    # Light from 0 to 1 s; the size falls until 1.5 s, stays at 0.5 until 6 s, then redilates with k = 0.3
     time_data = np.round(np.arange(-12, 40.001, 0.01), 10)
     size = np.where(
         time_data < 0.2,
@@ -392,7 +392,7 @@ def test_plateau_after_light_offset(plot_phase_model):
     assert window["maintained_constriction"]["sections"] == ("post_stimulus",)
     assert window["constriction"]["sections"] == ("during_stimulus", "post_stimulus")
     assert model.get_all_params()["maintained_constriction"] == pytest.approx({"m": 0, "c": 0.5}, abs=1e-6)
-    assert model.get_all_params()["redilation"] == pytest.approx({"S": -0.5, "k": -0.3, "P": 1}, rel=0.02)
+    assert model.get_all_params()["redilation"] == pytest.approx({"S": -0.5, "k": 0.3, "P": 1}, rel=0.02)
     plot_phase_model(model, measurement)
 
 
@@ -407,7 +407,7 @@ def test_redilation_at_the_peak_constriction(plot_phase_model):
     window = model.get_window()
     assert window["redilation"]["start"] == pytest.approx(1.4, abs=0.05)
     assert model.get_flags()["maintained_constriction"]["not_defined"]
-    assert model.get_all_params()["redilation"] == pytest.approx({"S": -0.5, "k": -0.5, "P": 1}, rel=0.02)
+    assert model.get_all_params()["redilation"] == pytest.approx({"S": -0.5, "k": 0.5, "P": 1}, rel=0.02)
     plot_phase_model(model, measurement)
 
 

@@ -14,7 +14,7 @@ DEFAULT = dict(
     baseline_c=1.0,
     maintained_constriction_c=0.55,
     maintained_constriction_m=0.025,
-    redilation_k=-0.4,
+    redilation_k=0.4,
     redilation_P=1.0,
 )
 # The peak comes 0.5 s after light offset, and the plateau lasts until 5 s after light offset
@@ -26,7 +26,7 @@ PLATEAU_AFTER_LIGHT_OFFSET = dict(
     baseline_c=6.0,
     maintained_constriction_c=3.0,
     maintained_constriction_m=0.0,
-    redilation_k=-0.3,
+    redilation_k=0.3,
     redilation_P=5.0,
 )
 

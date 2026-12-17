@@ -138,7 +138,7 @@ def test_real_series_measurement_0(real_measurements):
     assert not flags["not_defined"]
     params = model.get_all_params()["redilation"]
     assert params["S"] < 0
-    assert -0.2 < params["k"] < 0
+    assert 0 < params["k"] < 0.2
 
 
 # Measurements 0, 2 and 4 stay constricted for several seconds after light offset; 1, 3 and 5 redilate right away

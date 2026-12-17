@@ -240,7 +240,7 @@ def simulate_pupil_measurement(
     baseline_c: float = 1.0,
     maintained_constriction_c: float = 0.55,
     maintained_constriction_m: float = 0.025,
-    redilation_k: float = -0.4,
+    redilation_k: float = 0.4,
     redilation_P: float = 1.0,
     noise_std: float = 0.0,
     trend_std: float = 0.0,
@@ -258,7 +258,7 @@ def simulate_pupil_measurement(
     - Maintained constriction: a line with slope ``maintained_constriction_m`` that starts at
       ``maintained_constriction_c``, from the peak constriction to the redilation start at light
       offset + ``redilation_delay`` (MaintainedConstrictionPhase).
-    - Redilation: the exponential S · e^(k · x) + P from the redilation start on, with x the time
+    - Redilation: the exponential S · e^(−k · x) + P from the redilation start on, with x the time
       since the redilation start, k = ``redilation_k`` and P = ``redilation_P`` (RedilationPhase).
 
     The phases don't have to line up with the sections of the light stimulus: the peak constriction
@@ -292,7 +292,7 @@ def simulate_pupil_measurement(
         maintained_constriction_m (float, optional): Slope of the maintained constriction, in size
             units per second. Defaults to 0.025.
         redilation_k (float, optional): Rate constant k of the redilation exponential, in 1/s.
-            Defaults to -0.4.
+            Defaults to 0.4.
         redilation_P (float, optional): Plateau P of the redilation exponential: the size it
             approaches. Defaults to 1.0.
         noise_std (float, optional): Standard deviation of independent Gaussian noise added to each

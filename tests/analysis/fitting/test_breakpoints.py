@@ -40,11 +40,11 @@ def test_find_constriction_start_and_end_on_the_simulation(measurement):
 
 
 def test_find_redilation_start_and_end_on_the_simulation(measurement):
-    # Light offset at 0 s; S = -0.43125, k = -0.4, P = 1
+    # Light offset at 0 s; S = -0.43125, k = 0.4, P = 1
     start, end, (S, k, P) = find_redilation_start_and_end(measurement.get_time(), measurement.get_size(), -0.75, 0)
     assert start == pytest.approx(0, abs=0.05)
     assert end == measurement.get_time()[-1]
-    assert (S, k, P) == pytest.approx((-0.43125, -0.4, 1), rel=0.05)
+    assert (S, k, P) == pytest.approx((-0.43125, 0.4, 1), rel=0.05)
 
 
 def test_find_redilation_start_and_end_stops_at_the_end(measurement):
@@ -74,10 +74,10 @@ def test_find_constriction_start_and_end_use_min_samples():
 
 @pytest.mark.parametrize(
     "k_min, k_max, k_count",
-    [(-1, -2, 40), (-10, 0, 40), (-10, -0.01, 0)],
+    [(2, 1, 40), (0, 10, 40), (-1, 10, 40), (0.01, 10, 0)],
 )
 def test_find_redilation_start_and_end_rejects_invalid_k_grid(measurement, k_min, k_max, k_count):
-    with pytest.raises(ValueError, match="k_min < k_max < 0"):
+    with pytest.raises(ValueError, match="0 < k_min < k_max"):
         find_redilation_start_and_end(
             measurement.get_time(), measurement.get_size(), -0.75, 0, k_min=k_min, k_max=k_max, k_count=k_count
         )
@@ -85,18 +85,18 @@ def test_find_redilation_start_and_end_rejects_invalid_k_grid(measurement, k_min
 
 def test_find_redilation_start_and_end_uses_k_range(measurement):
     _, _, (_, k, _) = find_redilation_start_and_end(
-        measurement.get_time(), measurement.get_size(), -0.75, 0, k_min=-0.02, k_max=-0.01, k_count=2
+        measurement.get_time(), measurement.get_size(), -0.75, 0, k_min=0.01, k_max=0.02, k_count=2
     )
-    assert k == pytest.approx(-0.02) or k == pytest.approx(-0.01)
+    assert k == pytest.approx(0.01) or k == pytest.approx(0.02)
 
 
 @pytest.mark.filterwarnings("error::RuntimeWarning")
 def test_find_redilation_start_and_end_after_a_plateau():
-    # Flat at 0.5 until 6 s, then an exponential back towards 1 with k = -0.3, between two grid values. The data run
-    # 40 s, past the 35 s at which the search overflowed with k = -10
+    # Flat at 0.5 until 6 s, then an exponential back towards 1 with k = 0.3, between two grid values. The data run
+    # 40 s, past the 35 s at which the search overflowed with k = 10
     time_data = np.round(np.arange(0, 40.001, 0.01), 10)
     size = np.where(time_data < 6, 0.5, 1 - 0.5 * np.exp(-0.3 * (time_data - 6)))
     start, end, (S, k, P) = find_redilation_start_and_end(time_data, size, 0, 0)
     assert start == pytest.approx(6)
     assert end == 40
-    assert (S, k, P) == pytest.approx((-0.5, -0.3, 1), rel=1e-5)
+    assert (S, k, P) == pytest.approx((-0.5, 0.3, 1), rel=1e-5)

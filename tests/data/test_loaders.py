@@ -88,7 +88,7 @@ def test_simulate_pupil_measurement_bad_timing_raises():
                 baseline_c=6.0,
                 maintained_constriction_c=3.0,
                 maintained_constriction_m=0.0,
-                redilation_k=-0.3,
+                redilation_k=0.3,
                 redilation_P=5.0,
             ),
             3 / 1.3,

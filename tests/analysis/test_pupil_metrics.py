@@ -217,7 +217,7 @@ def model(simulation):
     [
         ("constriction_v", -2.940686, "ConstrictionVelocity^R"),
         ("pupil_escape", 0.025, "PupilEscape^R"),
-        ("redilation_v", -0.4, "RedilationVelocity^R"),
+        ("redilation_v", 0.4, "RedilationVelocity^R"),
         ("plateau_pipr", 1.0, "PlateauPIPR^R"),
     ],
 )
