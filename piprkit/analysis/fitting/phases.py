@@ -153,11 +153,11 @@ class MaintainedConstrictionPhase(Phase):
 class RedilationPhase(Phase):
     """Redilation phase: an exponential.
 
-    .. math:: y = S e^{k x} + P
+    .. math:: y = S e^{-k x} + P
 
     This is the exponential model of the post-illumination pupil response (Feigl et al., 2011). x is
     the time since the start of the window, in seconds. P is the level the curve approaches, k
-    the rate constant in 1/s (negative for a curve that levels off), and S the difference between
+    the rate constant in 1/s (positive for a curve that levels off), and S the difference between
     the size at the start of the window and P. A PhaseModel uses the window from the redilation
     start to the redilation end, by default the last sample. A fit with S > 0, a curve that falls instead of redilating, is
     marked not defined.
@@ -183,7 +183,7 @@ class RedilationPhase(Phase):
         """References:
             - Feigl, B., Mattes, D., Thomas, R., & Zele, A. J. (2011). Intrinsically Photosensitive (Melanopsin) Retinal Ganglion Cell Function in Glaucoma. Investigative Ophthalmology & Visual Science, 52(7), 4362–4367. https://doi.org/10.1167/iovs.10-7069
         """
-        return S * np.exp(k * time_data_start_at_0) + P
+        return S * np.exp(-k * time_data_start_at_0) + P
 
     @override
     def get_param_names(self) -> Sequence[str]:
@@ -193,15 +193,15 @@ class RedilationPhase(Phase):
     def get_formula_string(self) -> str:
         S, k, P = self.get_params()
         time_offset = self.get_time_offset()
-        return f"y = {S:.4f} * exp({k:.4f} * (x - {time_offset:.4f})) + {P:.4f} from {self.get_start_time():.4f} to {self.get_end_time():.4f}"
+        return f"y = {S:.4f} * exp(-{k:.4f} * (x - {time_offset:.4f})) + {P:.4f} from {self.get_start_time():.4f} to {self.get_end_time():.4f}"
 
     def fit(
         self,
-        p0: None | tuple[float, float, float] = (-0.45, -0.4, 1.0),
+        p0: None | tuple[float, float, float] = (-0.45, 0.4, 1.0),
         kwargs: dict[str, Any] | None = None,
         bounds: tuple[Sequence[float], Sequence[float]] | None = (
-            (-np.inf, -np.inf, -np.inf),
-            (np.inf, 0.0, np.inf),
+            (-np.inf, 0.0, -np.inf),
+            (np.inf, np.inf, np.inf),
         ),
     ) -> None:
         """Fit S, k and P to the samples in the window with scipy.optimize.curve_fit.
@@ -212,10 +212,10 @@ class RedilationPhase(Phase):
         Args:
             p0 (None | tuple[float, float, float], optional): Start estimate of the parameters (S, k, P). If
                 it lies outside the bounds it is moved to the nearest bound, with a warning. Defaults to
-                (-0.45, -0.4, 1.0), with k from Feigl et al. (2011).
+                (-0.45, 0.4, 1.0), with k from Feigl et al. (2011).
             kwargs (dict[str, Any] | None, optional): Extra keyword arguments for curve_fit. Defaults to None.
             bounds (tuple[Sequence[float], Sequence[float]] | None, optional): Lower and upper bounds of the
-                parameters, as (lower, upper). None means unbounded. Defaults to k <= 0, the rest unbounded.
+                parameters, as (lower, upper). None means unbounded. Defaults to k >= 0, the rest unbounded.
         """
         self._fit_with_p0(p0, kwargs, bounds)
         S = self.get_params()[0]
@@ -223,7 +223,7 @@ class RedilationPhase(Phase):
             self._set_not_defined("S > 0: the fitted curve falls instead of redilating.")
 
     # k: Feigl et al. (2011)
-    def _data_estimate(self, k: float = -0.4) -> tuple[float, float, float] | None:
+    def _data_estimate(self, k: float = 0.4) -> tuple[float, float, float] | None:
         size = self.get_size()
         size = size[~np.isnan(size)]
         if size.size < 2:

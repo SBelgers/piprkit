@@ -18,7 +18,7 @@ from pipeline_piprkit import BASELINE, POST_STIMULUS, PRE_STIMULUS, metrics
 OUTPUT = Path(__file__).parent / "output"
 # The fits made by hand in Fityk: per trial and phase the fitted stretch, the function and its values. A line is
 # m * x + c and the redilation s * exp(k * (x - x0)) + p, with x in seconds from light offset. A phase with NaN values
-# was not fitted.
+# was not fitted. Fityk's k is negative; read_fits flips it to the positive k of PIPRkit, s * exp(-k * (x - x0)) + p.
 FITS = Path(__file__).parent / "fityk" / "fits.csv"
 EYE = "left"
 # The values compared between the known simulation and PIPRkit's fits, named as the simulation arguments
@@ -35,7 +35,8 @@ def read_fits():
         value = float(row.value)
         if not np.isnan(value):
             values, stretches = fits.setdefault(int(row.trial), ({}, {}))
-            values[(row.phase.strip(), row.parameter.strip())] = value
+            # Fityk fits exp(k * x) with k negative; PIPRkit's k is positive, exp(-k * x)
+            values[(row.phase.strip(), row.parameter.strip())] = -value if row.parameter.strip() == "k" else value
             stretches[row.phase.strip()] = (float(row.start), float(row.end))
     return fits
 
@@ -47,7 +48,7 @@ def fityk_functions(values):
         "constriction": lambda x: values[("constriction", "m")] * x + values[("constriction", "c")],
         "redilation": lambda x: values[("redilation", "p")]
                                 + values[("redilation", "s")]
-                                * np.exp(values[("redilation", "k")] * (x - values[("redilation", "x0")])),
+                                * np.exp(-values[("redilation", "k")] * (x - values[("redilation", "x0")])),
     }
     if ("maintained_constriction", "m") in values:
         functions["maintained_constriction"] = lambda x: (values[("maintained_constriction", "m")] * x

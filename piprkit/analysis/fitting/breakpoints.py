@@ -119,19 +119,19 @@ def find_redilation_start_and_end(
     start: float,
     earliest_redilation_start: float,
     end: float = np.inf,
-    k_min: float = -10.0,
-    k_max: float = -0.01,
+    k_min: float = 0.01,
+    k_max: float = 10.0,
     k_count: int = 40,
     resolution: float = 0.01,
     min_samples: int = 3,
 ) -> tuple[float, float, tuple[float, float, float]] | None:
 
-    if not k_min < k_max < 0 or k_count < 1:
+    if not 0 < k_min < k_max or k_count < 1:
         raise ValueError(
-            f"Need k_min < k_max < 0 and k_count >= 1, got k_min={k_min}, k_max={k_max}, k_count={k_count}."
+            f"Need 0 < k_min < k_max and k_count >= 1, got k_min={k_min}, k_max={k_max}, k_count={k_count}."
         )
-    # Log-spaced from k_max (closest to 0, tried first) to k_min
-    k_grid = -np.logspace(np.log10(-k_max), np.log10(-k_min), k_count)
+    # Log-spaced from k_min (closest to 0, tried first) to k_max
+    k_grid = np.logspace(np.log10(k_min), np.log10(k_max), k_count)
     time, size = _search_data(time_data, size_data, start, end)
     if time.size < 2 * min_samples:
         return None
@@ -153,7 +153,7 @@ def find_redilation_start_and_end(
     if index.size == 0:
         return None
 
-    # A flat line followed by an exponential. Columns of the design matrix: 1 and exp(k * (t - start_t)) - 1
+    # A flat line followed by an exponential. Columns of the design matrix: 1 and exp(-k * (t - start_t)) - 1
     # from start_t on, with start_t the redilation start. Region from it: samples index..end
     n_after = time.size - index.astype(np.float64)
     y_after = suffix(y)[index]
@@ -162,9 +162,9 @@ def find_redilation_start_and_end(
     ones = np.ones_like(t)
 
     def fit(k: float) -> tuple[np.ndarray, np.ndarray]:
-        exp_after = _sum_from(t, k, ones)[index]
-        exp2_after = _sum_from(t, 2 * k, ones)[index]
-        expy_after = _sum_from(t, k, y - low)[index] + low * exp_after
+        exp_after = _sum_from(t, -k, ones)[index]
+        exp2_after = _sum_from(t, -2 * k, ones)[index]
+        expy_after = _sum_from(t, -k, y - low)[index] + low * exp_after
         gram = np.empty((index.size, 2, 2))
         gram[:, 0, 0] = time.size
         gram[:, 0, 1] = gram[:, 1, 0] = exp_after - n_after
@@ -184,7 +184,7 @@ def find_redilation_start_and_end(
     # again for each k
     if k_grid.size > 1:
         refined = minimize_scalar(
-            best_sse, bounds=(k_grid[min(j + 1, k_grid.size - 1)], k_grid[max(j - 1, 0)]), method="bounded"
+            best_sse, bounds=(k_grid[max(j - 1, 0)], k_grid[min(j + 1, k_grid.size - 1)]), method="bounded"
         )
         if refined.fun < grid_sse[j]:
             k = float(refined.x)

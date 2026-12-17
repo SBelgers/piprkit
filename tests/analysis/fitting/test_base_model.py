@@ -5,8 +5,8 @@ import piprkit
 from piprkit.analysis.fitting.base_model import BaseModel, Phase
 
 TIME = np.arange(0.0, 20.0, 2.0)
-S, K, P = -0.5, -0.3, 1.2
-SIZE = S * np.exp(K * TIME) + P
+S, K, P = -0.5, 0.3, 1.2
+SIZE = S * np.exp(-K * TIME) + P
 
 
 @pytest.fixture
@@ -85,7 +85,7 @@ def test_goodness_of_fit_unknown_method(fitted):
 
 def test_get_predicted_at_new_time(fitted):
     time_data = np.linspace(0, 60, 7)
-    np.testing.assert_allclose(fitted.get_predicted(time_data, extrapolation="allow"), S * np.exp(K * time_data) + P, rtol=1e-6)
+    np.testing.assert_allclose(fitted.get_predicted(time_data, extrapolation="allow"), S * np.exp(-K * time_data) + P, rtol=1e-6)
     # The fitted data stay as they are
     np.testing.assert_allclose(fitted.get_time(), TIME)
 
@@ -123,7 +123,7 @@ def test_to_measurement(fitted):
     measurement = fitted.to_measurement(np.array([0.0, 10.0]))
     assert type(measurement) is piprkit.PupilMeasurement
     np.testing.assert_allclose(measurement.get_time(), [0, 10])
-    np.testing.assert_allclose(measurement.get_size(), S * np.exp(K * np.array([0, 10])) + P, rtol=1e-6)
+    np.testing.assert_allclose(measurement.get_size(), S * np.exp(-K * np.array([0, 10])) + P, rtol=1e-6)
 
 
 def test_to_measurement_defaults_to_the_data_time(fitted):

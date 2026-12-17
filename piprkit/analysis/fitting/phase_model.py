@@ -50,7 +50,7 @@ class PhaseModel(BaseModel):
     - ``"baseline"`` (BaselinePhase): a constant c.
     - ``"constriction"`` (ConstrictionPhase): a line m·x + c.
     - ``"maintained_constriction"`` (MaintainedConstrictionPhase): a line m·x + c.
-    - ``"redilation"`` (RedilationPhase): an exponential S·e^(k·x) + P.
+    - ``"redilation"`` (RedilationPhase): an exponential S·e^(−k·x) + P.
 
     The model is fitted when it is created. For example::
 
@@ -98,11 +98,11 @@ class PhaseModel(BaseModel):
         min_samples: int = 3,
         breakpoint_resolution: float = 0.01,
         breakpoint_min_duration: float = 0.1,
-        redilation_k_min: float = -10.0,
-        redilation_k_max: float = -0.01,
+        redilation_k_min: float = 0.01,
+        redilation_k_max: float = 10.0,
         redilation_k_count: int = 40,
-        redilation_k_estimate: float = -0.4,
-        redilation_k_bounds: tuple[float, float] = (-np.inf, 0.0),
+        redilation_k_estimate: float = 0.4,
+        redilation_k_bounds: tuple[float, float] = (0.0, np.inf),
     ) -> None:
         """Fit the model to a pupil measurement.
 
@@ -133,17 +133,17 @@ class PhaseModel(BaseModel):
             breakpoint_min_duration (float, optional): Shortest constriction the search accepts, from
                 constriction start to constriction end, and shortest maintained constriction, in
                 seconds. Defaults to 0.1.
-            redilation_k_min (float, optional): Most negative rate constant k tried in the search
-                for the redilation start, in 1/s. Defaults to -10.0.
-            redilation_k_max (float, optional): Rate constant k closest to 0 tried in the search for
+            redilation_k_min (float, optional): Rate constant k closest to 0 tried in the search for
                 the redilation start, in 1/s. If the best k is this one, the redilation phase is
-                not defined. Defaults to -0.01.
-            redilation_k_count (int, optional): Number of k values tried, log-spaced from k_max to
-                k_min. k is then refined between the neighbours of the best one. Defaults to 40.
+                not defined. Defaults to 0.01.
+            redilation_k_max (float, optional): Largest rate constant k tried in the search
+                for the redilation start, in 1/s. Defaults to 10.0.
+            redilation_k_count (int, optional): Number of k values tried, log-spaced from k_min to
+                k_max. k is then refined between the neighbours of the best one. Defaults to 40.
             redilation_k_estimate (float, optional): Start value of k for the exponential fit when
-                the search finds no redilation start. Defaults to -0.4 (Feigl et al., 2011).
+                the search finds no redilation start. Defaults to 0.4 (Feigl et al., 2011).
             redilation_k_bounds (tuple[float, float], optional): Lower and upper bound of k in the
-                exponential fit. Defaults to (-inf, 0.0).
+                exponential fit. Defaults to (0.0, inf).
 
         Raises:
             ValueError: If a phase is unknown, or if the measurement has no light stimulus.
@@ -324,7 +324,7 @@ class PhaseModel(BaseModel):
             return earliest
         redilation_start, _, estimate = found
         # At the k closest to 0 the exponential cannot be told apart from a flat line
-        if estimate[1] >= self.redilation_k_max and "redilation" in self.phases:
+        if estimate[1] <= self.redilation_k_min and "redilation" in self.phases:
             self._undefined["redilation"] = "No redilation found in the search range."
         self._redilation_start_estimate = estimate
         return redilation_start

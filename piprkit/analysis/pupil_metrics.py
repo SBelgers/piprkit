@@ -851,7 +851,7 @@ class PhaseModelMetrics:
         """Redilation velocity: the rate constant k of the redilation phase.
 
         Adhikari et al. (2015), Table 2: "Global rate constant (k) of exponential model". k is in
-        1/s. The fit bounds it to k <= 0 (``redilation_k_bounds``).
+        1/s. The fit bounds it to k >= 0 (``redilation_k_bounds``).
 
         Raises:
             ValueError: If the model was fitted without the redilation phase.
